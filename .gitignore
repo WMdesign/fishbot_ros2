@@ -1,0 +1,14 @@
+# ROS 2 编译产物与日志
+build/
+install/
+log/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 编辑器与系统临时文件
+.vscode/
+*.swp
+.DS_Store
