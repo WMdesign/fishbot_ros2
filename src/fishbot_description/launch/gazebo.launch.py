@@ -16,7 +16,10 @@ def generate_launch_description():
     urdf_model_path = os.path.join(pkg_share, f'urdf/{urdf_name}')
     gazebo_ros_share = FindPackageShare(package='gazebo_ros').find('gazebo_ros')
 
-    # 启动 Gazebo 并输出服务端详细日志
+    with open(urdf_model_path, 'r', encoding='utf-8') as f:
+        robot_description = f.read()
+
+    # 1. 启动 Gazebo（自动挂载 ROS 2 插件并输出服务端日志）
     start_gazebo_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(gazebo_ros_share, 'launch', 'gazebo.launch.py')
@@ -24,20 +27,41 @@ def generate_launch_description():
         launch_arguments={'verbose': 'true'}.items()
     )
 
-    # 延迟 5 秒等待 Gazebo 就绪后生成机器人模型
+    # 2. 延迟 5 秒生成机器人模型
     spawn_entity_cmd = Node(
         package='gazebo_ros',
         executable='spawn_entity.py',
         arguments=['-entity', robot_name_in_model, '-file', urdf_model_path],
         output='screen'
     )
-
     delayed_spawn = TimerAction(
         period=5.0,
         actions=[spawn_entity_cmd]
     )
 
+    # 3. 启动 robot_state_publisher（向 RViz2 发布模型描述与关节 TF）
+    start_robot_state_publisher_cmd = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{
+            'robot_description': robot_description,
+            'use_sim_time': True
+        }],
+        output='screen'
+    )
+
+    # 4. 启动 RViz2
+    start_rviz_cmd = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        parameters=[{'use_sim_time': True}],
+        output='screen'
+    )
+
     ld.add_action(start_gazebo_cmd)
     ld.add_action(delayed_spawn)
+    ld.add_action(start_robot_state_publisher_cmd)
+    ld.add_action(start_rviz_cmd)
 
     return ld
