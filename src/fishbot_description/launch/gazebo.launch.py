@@ -66,6 +66,6 @@ def generate_launch_description():
     ld.add_action(start_gazebo_cmd)
     ld.add_action(delayed_spawn)
     ld.add_action(start_robot_state_publisher_cmd)
-    ld.add_action(start_rviz_cmd)
+    #ld.add_action(start_rviz_cmd)
 
     return ld
